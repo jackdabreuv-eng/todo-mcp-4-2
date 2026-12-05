@@ -12,3 +12,8 @@ O MCP escondeu do agente os detalhes de transporte e protocolo da API REST - com
 pip install -r requirements.txt 
 python cliente_teste.py 
 ```
+
+## Contrato das Tools
+
+- criar_tarefa(titulo: str) -> dict: envia POST /tarefas em http://localhost:8000
+- listar_tarefas() -> list: envia GET /tarefas em http://localhost:8000
