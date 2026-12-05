@@ -1,19 +1,27 @@
 import asyncio
 import json
+import sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 
-def _parse_content(result) -> object:
+def _parse_content(result, expect_list: bool = False) -> object:
+    parsed_items = []
     for item in result.content:
         text = getattr(item, "text", None)
         if text is not None:
-            return json.loads(text)
-    raise ValueError("Conteudo vazio retornado pela tool")
+            parsed_items.append(json.loads(text))
+    if not parsed_items:
+        raise ValueError("Conteudo vazio")
+    if expect_list:
+        if len(parsed_items) == 1 and isinstance(parsed_items[0], list):
+            return parsed_items[0]
+        return parsed_items
+    return parsed_items[0]
 
 
 async def main() -> dict:
-    params = StdioServerParameters(command="python", args=["servidor_mcp.py"])
+    params = StdioServerParameters(command=sys.executable, args=["servidor_mcp.py"])
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
@@ -23,8 +31,8 @@ async def main() -> dict:
             listar = await session.call_tool("listar_tarefas", {})
             return {
                 "tools": nomes,
-                "criar_resultado": _parse_content(criar),
-                "listar_resultado": _parse_content(listar),
+                "criar_resultado": _parse_content(criar, expect_list=False),
+                "listar_resultado": _parse_content(listar, expect_list=True),
             }
 
 
