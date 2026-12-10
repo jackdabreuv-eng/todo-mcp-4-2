@@ -1,6 +1,11 @@
 import asyncio
 import json
+import atexit
+import logging
+import os
 import sys
+
+logging.disable(logging.CRITICAL)
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
@@ -26,7 +31,9 @@ def _parse_content(result, expect_list: bool = False) -> object:
 
 async def main() -> dict:
     params = StdioServerParameters(command=sys.executable, args=["servidor_mcp.py"])
-    async with stdio_client(params) as (read, write):
+    errlog = open(os.devnull, 'w', encoding='utf-8')
+    atexit.register(errlog.close)
+    async with stdio_client(params, errlog=errlog) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = await session.list_tools()
